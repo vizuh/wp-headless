@@ -10,7 +10,7 @@ NEXT="$KIT/node_modules/.bin/next"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/wp-headless-test.XXXXXX")"
 APP="$WORK/project"
 LOG="$WORK/logs"
-SECRET="test-secret-0123456789"
+SECRET="test-secret-0123456789" # gitleaks:allow
 PIDS=()
 FAILS=0
 
@@ -139,7 +139,7 @@ for payload in '{"slug":"alpha"}' '{"type":"faq"}' '{}'; do
 done
 
 # Wrong secret and null body without secret
-code="$(webhook '{"slug":"alpha"}' -H 'x-revalidate-secret: wrong-secret-0123456789')"
+code="$(webhook '{"slug":"alpha"}' -H 'x-revalidate-secret: wrong-secret-0123456789')" # gitleaks:allow
 check "wrong secret returns 401" is_401 "$code"
 code="$(webhook 'null')"
 check "null body without secret returns 401" is_401 "$code"

@@ -8,6 +8,8 @@ updates:
     directory: /
     schedule: { interval: monthly }
     groups: { npm: { patterns: ['*'] } }
+    ignore: # Major versions are upgraded by hand.
+      - { dependency-name: '*', update-types: ['version-update:semver-major'] }
   - package-ecosystem: composer
     directory: /wordpress
     schedule: { interval: monthly }

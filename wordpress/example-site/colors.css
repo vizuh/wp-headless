@@ -1,0 +1,76 @@
+/*
+ * Example admin colour scheme. The colours match scheme_colors in config.php:
+ * #1D2327 menu, #F0B849 highlight, #2C3338 submenu, #3858E9 theme colour.
+ */
+
+:root {
+	--wp-admin-theme-color: #3858e9;
+	--wp-admin-theme-color--rgb: 56, 88, 233;
+	--wp-admin-theme-color-darker-10: #324fd2;
+	--wp-admin-theme-color-darker-20: #2d46ba;
+}
+
+/* Links: 5.6:1 on white. */
+a {
+	color: #3858e9;
+}
+
+a:hover,
+a:focus {
+	color: #324fd2;
+}
+
+/* Admin bar: 14:1 text on the menu colour. */
+#wpadminbar {
+	background: #1d2327;
+	color: #f0f0f1;
+}
+
+#wpadminbar .ab-item:hover,
+#wpadminbar a:hover {
+	color: #f0b849;
+}
+
+/* Admin menu: 8.8:1 highlight on the menu colour, 7:1 on the submenu colour. */
+#adminmenu,
+#adminmenuback,
+#adminmenuwrap,
+#adminmenu .wp-submenu {
+	background: #1d2327;
+}
+
+#adminmenu .wp-submenu {
+	background: #2c3338;
+}
+
+#adminmenu a:hover,
+#adminmenu li.menu-top:hover > a,
+#adminmenu .wp-submenu a:hover {
+	color: #f0b849;
+}
+
+#adminmenu li.current a.menu-top,
+#adminmenu li.wp-has-current-submenu a.wp-has-current-submenu,
+#adminmenu .wp-submenu li.current a {
+	background: #3858e9;
+	color: #ffffff;
+}
+
+/* Primary buttons: white on the theme colour, 5.6:1. */
+.button-primary {
+	background: #3858e9;
+	border-color: #324fd2;
+	color: #ffffff;
+	text-shadow: none;
+}
+
+.button-primary:hover,
+.button-primary:focus {
+	background: #324fd2;
+	border-color: #2d46ba;
+	color: #ffffff;
+}
+
+.button-primary:focus {
+	box-shadow: 0 0 0 1px #ffffff, 0 0 0 3px #3858e9;
+}

@@ -1,0 +1,7 @@
+node_modules/
+vendor/
+.next/
+.env.local
+src/__generated__/
+*.log
+composer.lock

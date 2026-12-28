@@ -1,0 +1,32 @@
+{
+    "name": "vizuh/cms-core",
+    "description": "Shared must-use plugin for headless WordPress sites with a Next.js frontend.",
+    "type": "wordpress-muplugin",
+    "license": "GPL-2.0-or-later",
+    "require": {
+        "php": ">=8.1"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.1",
+        "squizlabs/php_codesniffer": "^3.9",
+        "szepeviktor/phpstan-wordpress": "^2.0",
+        "wp-coding-standards/wpcs": "^3.1"
+    },
+    "scripts": {
+        "lint": "phpcs --standard=phpcs.xml.dist",
+        "fix": "phpcbf --standard=phpcs.xml.dist",
+        "types": "phpstan analyse --memory-limit=1G",
+        "test:config": "php tests/config-test.php",
+        "test": [
+            "@lint",
+            "@types",
+            "@test:config"
+        ]
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        }
+    }
+}

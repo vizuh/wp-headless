@@ -1,0 +1,14 @@
+includes:
+    - vendor/szepeviktor/phpstan-wordpress/extension.neon
+
+parameters:
+    level: 5
+    phpVersion: 80100
+    paths:
+        - mu-plugins
+    ignoreErrors:
+        # Provided by WPGraphQL and PlugnRank at run time.
+        - '#^Function register_graphql_(field|object_type) not found\.$#'
+        # plugins_url() cannot be used before plugins load; must-use plugins have their own constant.
+        - '#WPMU_PLUGIN_URL#'
+        - '#PlugnRank\\AdminPage#'

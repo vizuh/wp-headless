@@ -127,18 +127,18 @@ check "core login: client stylesheet" grep -qF 'vizuh-cms-site/login.css' "$C/lo
 
 check "core screens: off by default" jq -e -n --slurpfile a "$C/screens.json" --slurpfile b "$N/screens.json" '$a[0] | del(.box, .box_author, .boxes, .boxes_subscriber) == ($b[0] | del(.box, .box_author, .boxes, .boxes_subscriber))'
 check "core screens: dashboard untouched" jqf "$C/screens.json" '.boxes | (index("dashboard_primary") != null) and (index("acme-start") | not)'
-check "screens: editor links to the public article" jqf "$S/screens.json" '.editor_link == ["https://acmetours.com/blog/alpha", "https://acmetours.com/blog/%postname%"]'
-check "screens: tools keep the WordPress address" jqf "$S/screens.json" '([.tool_link[0], .view_context[0], .permalink, .graphql.link] | unique) == ["http://localhost:8080/alpha/"]'
-check "screens: posts hidden from the site keep their link" jqf "$S/screens.json" '.hidden_link[0] == "http://localhost:8080/hidden-post/" and .row_hidden == "default" and .row_page == "default"'
-check "screens: View in the posts list" jqf "$S/screens.json" '.row | contains("href=\"https://acmetours.com/blog/alpha\"")'
+check "screens: View sends editors to the public article" section_has "$S/view.txt" 'signed-in /alpha/' '^302 https://acmetours.com/blog/alpha$'
+check "screens: only that address changes" diff -q <(grep -vF 'acmetours.com/blog/alpha' "$S/view.txt") <(awk '/^== signed-in \/alpha\/$/ { print; getline; next } 1' "$C/view.txt")
+check "screens: preview stays on WordPress" section_has "$S/view.txt" 'signed-in /alpha/?preview=true' '^200'
+check "screens: visitors are not redirected" section_has "$S/view.txt" 'visitor /alpha/' '^200'
+check "screens: locked posts stay on WordPress" section_has "$S/view.txt" 'signed-in /locked/' '^200'
+check "core screens: View is unchanged" section_has "$C/view.txt" 'signed-in /alpha/' '^200'
 check "screens: columns hidden by default" jqf "$S/screens.json" '.columns == ["tags", "wpseo-links"]'
 check "screens: a saved column choice wins" jqf "$S/screens.json" '.columns_saved == ["tags"]'
 check "screens: only our box and Site Health" jqf "$S/screens.json" '.boxes == ["acme-start", "dashboard_site_health"] and .welcome == false'
 check "screens: no box for subscribers" jqf "$S/screens.json" '.boxes_subscriber == []'
 check "screens: box is escaped" jqf "$S/screens.json" '.box | contains("Use &lt;b&gt;one&lt;/b&gt; topic.") and (contains("<b>") | not)'
-check "screens: box lists drafts" jqf "$S/screens.json" '(.box | contains("&lt;b&gt;Other&lt;/b&gt; draft")) and (.box_author | contains("Title") | not)'
-check "screens: toolbar and preloaded editor" section_has "$S/admin.txt" 'view links' "^href='https://acmetours.com/blog/alpha'$"
-check "screens: editor preload" section_has "$S/admin.txt" 'view links' '^"link":"https:.*acmetours.com.*alpha"'
+check "screens: box lists drafts" jqf "$S/screens.json" '(.box | contains("&lt;b&gt;Other&lt;/b&gt; draft")) and (.box_author | contains("Title own-draft")) and (.box_author | contains("Other") or contains("alpha") | not)'
 check "screens: other pages as without it" cmp -s "$S/http.txt" "$C/http.txt"
 check "screens: REST and GraphQL as without it" cmp -s "$S/reads.json" "$C/reads.json"
 check "screens: no PHP errors" cmp -s "$S/php-log.txt" "$C/php-log.txt"

@@ -66,6 +66,7 @@ switch ( $scenario ) {
 		}
 		$new_post( 'hidden-post', array( 'post_category' => array( (int) get_option( 'default_category' ) ) ) );
 		$new_post( 'a-page', array( 'post_type' => 'page' ) );
+		$new_post( 'locked', array( 'post_password' => 'secret' ) );
 		return;
 
 	case 'hook-one-post':
@@ -247,20 +248,10 @@ switch ( $scenario ) {
 		require_once ABSPATH . 'wp-admin/includes/admin.php';
 		require_once ABSPATH . 'wp-admin/includes/dashboard.php';
 		wp_set_current_user( 1 );
-		$link = static function ( string $slug, array $headers, string $context = 'edit' ) use ( $by_slug ): array {
-			$request = new WP_REST_Request( 'GET', '/wp/v2/posts/' . $by_slug( $slug )->ID );
-			$request->set_param( 'context', $context );
-			$request->set_headers( $headers );
-			$data = rest_do_request( $request )->get_data();
-			return array( $data['link'], $data['permalink_template'] ?? null );
-		};
-		$row  = static fn ( WP_Post $post ): string => apply_filters( 'post_row_actions', array( 'view' => 'default' ), $post )['view'];
 		$cols = static function (): array {
 			set_current_screen( 'edit-post' );
 			return get_hidden_columns( get_current_screen() );
 		};
-		$gql  = graphql( array( 'query' => '{ post(id: "alpha", idType: SLUG) { link uri } }' ) );
-
 		$new_post(
 			'other-draft',
 			array(
@@ -291,15 +282,6 @@ switch ( $scenario ) {
 		};
 
 		$out = array(
-			'editor_link'      => $link( 'alpha', array( 'X-WP-Nonce' => 'x' ) ),
-			'view_context'     => $link( 'alpha', array( 'X-WP-Nonce' => 'x' ), 'view' ),
-			'tool_link'        => $link( 'alpha', array() ),
-			'hidden_link'      => $link( 'hidden-post', array( 'X-WP-Nonce' => 'x' ) ),
-			'graphql'          => $gql['data']['post'] ?? null,
-			'permalink'        => get_permalink( $by_slug( 'alpha' ) ),
-			'row'              => $row( $by_slug( 'alpha' ) ),
-			'row_hidden'       => $row( $by_slug( 'hidden-post' ) ),
-			'row_page'         => $row( $by_slug( 'a-page', 'page' ) ),
 			'columns'          => $cols(),
 			'boxes'            => $boxes(),
 			'welcome'          => has_action( 'welcome_panel' ),
@@ -317,6 +299,13 @@ switch ( $scenario ) {
 			)
 		);
 		wp_set_current_user( $author );
+		$new_post(
+			'own-draft',
+			array(
+				'post_status' => 'draft',
+				'post_author' => $author,
+			)
+		);
 		$out['box_author'] = $box();
 		get_user_by( 'id', $author )->set_role( 'subscriber' );
 		wp_set_current_user( 0 );

@@ -87,7 +87,7 @@ Typical content: blog posts, case studies, team pages, and other content that ed
 | `brand` | Client colours and logo in the admin and on the login page |
 | `editorial` | "Updated by an editor" flag, sources and author details, in WPGraphQL |
 | `revalidate` | Calls the Next.js `/api/revalidate` route when content changes, using `<PREFIX>_REVALIDATE_URL` and `<PREFIX>_REVALIDATE_SECRET` |
-| `screens` | Optional simpler screens for editors: one dashboard box, fewer columns in the posts list, "View" links to the public article. Each part is off until its setting is used |
+| `screens` | Optional simpler screens for editors: one dashboard box, fewer columns in the posts list, "View" links that lead to the public article. Each part is off until its setting is used |
 
 Every module is on unless the client config lists it in `disabled_modules`.
 

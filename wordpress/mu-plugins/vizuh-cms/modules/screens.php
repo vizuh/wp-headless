@@ -4,7 +4,7 @@
  *
  * - "dashboard" replaces the dashboard boxes with one box: write a post, drafts, recent posts, and "dashboard_help";
  * - "hidden_post_columns" hides columns in the posts list until a user chooses their own in Screen Options;
- * - "public_post_url" points "View" links at the article on the public site instead of the copy on this WordPress.
+ * - "public_post_url" sends editors who open a published post on this WordPress to the article on the public site.
  *
  * @package VizuhCms
  */
@@ -16,7 +16,7 @@ const VIZUH_CMS_KEPT_DASHBOARD_BOXES = array( 'dashboard_site_health', 'dashboar
 
 /** Address of a post on the public site. Empty when the setting is off, or when visitors cannot read the post there. */
 function vizuh_cms_public_post_url( WP_Post $post ): string {
-	if ( '' === vizuh_cms( 'public_post_url' ) || 'post' !== $post->post_type || 'publish' !== $post->post_status ) {
+	if ( '' === vizuh_cms( 'public_post_url' ) || 'post' !== $post->post_type || 'publish' !== $post->post_status || '' !== $post->post_password ) {
 		return '';
 	}
 	// The module that hides categories can be disabled; then nothing is hidden.
@@ -123,58 +123,22 @@ add_filter(
 );
 
 // ---- "View" links ----
-// get_permalink() is left alone: WPGraphQL, REST readers and SEO plugins use it, and the public site may depend on it.
+// Every "View" link in the admin opens the post on this WordPress. Editors are sent on to the public article from there,
+// so permalinks stay as they are for WPGraphQL, REST readers, SEO plugins and the editor's preview. Visitors and tools
+// are never redirected.
 
-add_filter(
-	'post_row_actions',
-	static function ( $actions, $post ) {
-		$url = isset( $actions['view'] ) ? vizuh_cms_public_post_url( $post ) : '';
-		if ( '' !== $url ) {
-			$actions['view'] = '<a href="' . esc_url( $url ) . '" rel="bookmark" aria-label="' . esc_attr( 'View “' . $post->post_title . '”' ) . '">View</a>';
-		}
-		return $actions;
-	},
-	10,
-	2
-);
-
-// Toolbar on the edit screen.
 add_action(
-	'admin_bar_menu',
-	static function ( WP_Admin_Bar $bar ) {
-		$post = is_admin() ? get_post() : null;
-		$url  = $post && $bar->get_node( 'view' ) ? vizuh_cms_public_post_url( $post ) : '';
+	'template_redirect',
+	static function () {
+		if ( ! is_singular( 'post' ) || is_preview() || is_feed() || is_embed() || ! current_user_can( 'edit_posts' ) ) {
+			return;
+		}
+		$post = get_queried_object();
+		$url  = $post instanceof WP_Post ? vizuh_cms_public_post_url( $post ) : '';
 		if ( '' !== $url ) {
-			$bar->add_node(
-				array(
-					'id'   => 'view',
-					'href' => $url,
-				)
-			);
+			nocache_headers();
+			wp_redirect( $url ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- another host, from the client config.
+			exit;
 		}
-	},
-	999
-);
-
-// Block editor: it reads its links from the REST API. Only requests from the admin are changed, which carry a nonce or
-// are preloaded by the edit screen; tools that sign in with an application password still get the WordPress address.
-add_filter(
-	'rest_prepare_post',
-	static function ( $response, $post, $request ) {
-		if ( 'edit' !== $request['context'] || ! ( is_admin() || $request->get_header( 'X-WP-Nonce' ) ) ) {
-			return $response;
-		}
-		$url  = vizuh_cms_public_post_url( $post );
-		$data = $response->get_data();
-		if ( '' !== $url && isset( $data['link'] ) ) {
-			$data['link'] = $url;
-			if ( isset( $data['permalink_template'] ) ) {
-				$data['permalink_template'] = vizuh_cms( 'public_post_url' );
-			}
-			$response->set_data( $data );
-		}
-		return $response;
-	},
-	10,
-	3
+	}
 );

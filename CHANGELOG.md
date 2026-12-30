@@ -9,6 +9,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Versioning: [s
 
 ---
 
+## [2.4.1] — 2026-12-30
+
+### Fixed
+- The drafts in the dashboard box no longer include articles that were published before and taken offline. "All drafts" still lists them.
+
+---
+
 ## [2.4.0] — 2026-12-30
 
 ### Added

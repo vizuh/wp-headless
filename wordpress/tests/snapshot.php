@@ -261,6 +261,22 @@ switch ( $scenario ) {
 				'post_title'  => '<b>Other</b> draft',
 			)
 		);
+		// Published last week, then taken offline.
+		$offline = $new_post( 'offline', array( 'post_date' => gmdate( 'Y-m-d H:i:s', time() - WEEK_IN_SECONDS ) ) );
+		wp_update_post(
+			array(
+				'ID'          => $offline,
+				'post_status' => 'draft',
+			)
+		);
+		// A new draft with a planned date.
+		$new_post(
+			'planned',
+			array(
+				'post_status' => 'draft',
+				'post_date'   => gmdate( 'Y-m-d H:i:s', time() + WEEK_IN_SECONDS ),
+			)
+		);
 		$boxes = static function (): array {
 			global $wp_meta_boxes;
 			$wp_meta_boxes = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride -- one list per user.

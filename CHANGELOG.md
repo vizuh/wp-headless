@@ -9,6 +9,13 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Versioning: [s
 
 ---
 
+## [2.3.0] — 2026-12-30
+
+### Added
+- Optional setting `allowed_blocks`: the blocks editors can add to posts. Off by default. Existing posts are not changed.
+
+---
+
 ## [2.2.0] — 2026-12-30
 
 ### Added

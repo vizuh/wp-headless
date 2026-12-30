@@ -290,6 +290,16 @@ switch ( $scenario ) {
 		update_user_meta( 1, 'manageedit-postcolumnshidden', array( 'tags' ) );
 		$out['columns_saved'] = $cols();
 
+		$blocks = static fn ( ?WP_Post $post ) => get_allowed_block_types( new WP_Block_Editor_Context( array( 'post' => $post ) ) );
+
+		$out['blocks_post'] = $blocks( $by_slug( 'alpha' ) );
+		$out['blocks_page'] = $blocks( $by_slug( 'a-page', 'page' ) );
+		$out['blocks_none'] = $blocks( null );
+		add_filter( 'allowed_block_types_all', static fn () => array( 'core/heading', 'core/columns' ) );
+		$out['blocks_other_plugin'] = $blocks( $by_slug( 'alpha' ) );
+		add_filter( 'allowed_block_types_all', '__return_false', 11 );
+		$out['blocks_none_allowed'] = $blocks( $by_slug( 'alpha' ) );
+
 		// An author sees only their own posts; a subscriber gets no box.
 		$author = wp_insert_user(
 			array(

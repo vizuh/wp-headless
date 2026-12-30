@@ -9,10 +9,14 @@ defined( 'ABSPATH' ) || exit;
 
 // Optional keys and their defaults. "prefix", "name", "graphql_prefix", "cms_url", "frontend_url" and "scheme_colors" are required.
 const VIZUH_CMS_DEFAULTS = array(
-	'hidden_categories'  => array( 'uncategorized' ),
-	'show_pages'         => false,
-	'app_password_users' => array(),
-	'disabled_modules'   => array(),
+	'hidden_categories'   => array( 'uncategorized' ),
+	'show_pages'          => false,
+	'app_password_users'  => array(),
+	'dashboard'           => false,
+	'dashboard_help'      => array(),
+	'hidden_post_columns' => array(),
+	'public_post_url'     => '',
+	'disabled_modules'    => array(),
 );
 
 // Per-client files the core replaces. The first list is prefixed with the client's prefix.
@@ -60,6 +64,10 @@ function vizuh_cms_config_errors( array $site, array $addresses ): array {
 		'hidden_categories must be a list of slugs.'       => $is_list( $settings['hidden_categories'], '/\S/' ),
 		'app_password_users must be a list of logins.'     => $is_list( $settings['app_password_users'], '/\S/' ),
 		'show_pages must be true or false.'                => is_bool( $settings['show_pages'] ),
+		'dashboard must be true or false.'                 => is_bool( $settings['dashboard'] ),
+		'dashboard_help must be a list of texts.'          => $is_list( $settings['dashboard_help'], '/\S/' ),
+		'hidden_post_columns must be a list of column names.' => $is_list( $settings['hidden_post_columns'], '/^[\w-]+$/D' ),
+		'public_post_url must be an http(s) address with %postname%.' => '' === $settings['public_post_url'] || $is_match( 'public_post_url', '#^https?://[^/\s%]+/[^\s%]*%postname%[^\s%]*$#D' ),
 		'disabled_modules must be a list of module names.' => $is_list( $settings['disabled_modules'], '/^(' . implode( '|', VIZUH_CMS_MODULES ) . ')$/D' ),
 	);
 	$errors   = array_keys( array_filter( $checks, static fn ( bool $ok ) => ! $ok ) );

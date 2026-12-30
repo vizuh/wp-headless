@@ -56,7 +56,7 @@ wp eval-file /tests/snapshot.php seed none
 wp db export /tmp/seed.sql --quiet
 echo "WordPress $(wp core version), WPGraphQL $(wp plugin get wp-graphql --field=version), $(php -r 'echo PHP_VERSION;')"
 
-scenarios=(hook-one-post hook-numeric-slug hook-rename hook-trash hook-bulk hook-term hook-faq hook-draft editor-save editor-save-bad-nonce schema reads)
+scenarios=(hook-one-post hook-numeric-slug hook-rename hook-trash hook-bulk hook-term hook-faq hook-draft editor-save editor-save-bad-nonce schema reads screens)
 
 for entry in "$@"; do
   label=${entry%%:*}
@@ -102,6 +102,14 @@ for entry in "$@"; do
     echo '== colour scheme stylesheet'
     grep -oE "id='colors-css' href='[^']+'|id=\"colors-css\" href=\"[^\"]+\"" /tmp/admin.html | sed -E 's/[?&]ver=[^"'"'"']*//' || true
   } > "$dir/admin.txt"
+  {
+    echo '== view links'
+    id=$(wp post list --name=alpha --post_type=post --field=ID)
+    curl -s -b "$jar" "$url/wp-admin/post.php?post=$id&action=edit" > /tmp/edit.html
+    grep -A2 -E "id=['\"]wp-admin-bar-view['\"]" /tmp/edit.html | grep -oE "href=['\"][^'\"]+['\"]" | tr '"' "'" || true
+    # The editor starts from the post preloaded in the page.
+    grep -oE '"link":"[^"]*alpha[^"]*"' /tmp/edit.html | sort -u || true
+  } >> "$dir/admin.txt"
   curl -s -b "$jar" "$url/wp-admin/options-discussion.php" -o /dev/null -w '%{http_code} %{redirect_url}\n' >> "$dir/admin.txt"
   curl -s "$url/wp-login.php" | sed -n '/<head>/,/<\/head>/p' > "$dir/login-head.html"
   kill "$server"

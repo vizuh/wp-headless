@@ -26,7 +26,12 @@ sed -i -E "s#('frontend_url' +=> )'[^']+'#\1'http://localhost:8080'#" "$WORK/pub
 "$ROOT/bin/build.sh" "$WORK/public-site" "$WORK/public" >/dev/null
 mkdir "$WORK/none"
 
-if ! "$ROOT/tests/run.sh" "$OUT" "core=$WORK/core:acme" "public=$WORK/public:acme" "none=$WORK/none:acme"; then
+# The optional editor screens, which the example leaves off.
+cp -R "$ROOT/example-site" "$WORK/screens-site"
+sed -i "s#^);#\t'dashboard' => true,\n\t'dashboard_help' => array( 'Use <b>one</b> topic.' ),\n\t'hidden_post_columns' => array( 'tags', 'wpseo-links' ),\n\t'public_post_url' => 'https://acmetours.com/blog/%postname%',\n);#" "$WORK/screens-site/config.php"
+"$ROOT/bin/build.sh" "$WORK/screens-site" "$WORK/screens" >/dev/null
+
+if ! "$ROOT/tests/run.sh" "$OUT" "core=$WORK/core:acme" "screens=$WORK/screens:acme" "public=$WORK/public:acme" "none=$WORK/none:acme"; then
 	echo "FAIL run.sh did not finish"
 	exit 1
 fi
@@ -34,6 +39,7 @@ fi
 C="$OUT/core"
 P="$OUT/public"
 N="$OUT/none"
+S="$OUT/screens"
 pass=0
 fails=0
 
@@ -118,6 +124,24 @@ check "core admin: no Comments menu" section_lacks "$C/admin.txt" menu 'edit-com
 check "core admin: no Appearance menu" section_lacks "$C/admin.txt" menu 'themes.php'
 check "core admin: colour scheme is the client's" section_has "$C/admin.txt" 'colour scheme stylesheet' 'vizuh-cms-site/colors.css'
 check "core login: client stylesheet" grep -qF 'vizuh-cms-site/login.css' "$C/login-head.html"
+
+check "core screens: off by default" jq -e -n --slurpfile a "$C/screens.json" --slurpfile b "$N/screens.json" '$a[0] | del(.box, .box_author, .boxes, .boxes_subscriber) == ($b[0] | del(.box, .box_author, .boxes, .boxes_subscriber))'
+check "core screens: dashboard untouched" jqf "$C/screens.json" '.boxes | (index("dashboard_primary") != null) and (index("acme-start") | not)'
+check "screens: editor links to the public article" jqf "$S/screens.json" '.editor_link == ["https://acmetours.com/blog/alpha", "https://acmetours.com/blog/%postname%"]'
+check "screens: tools keep the WordPress address" jqf "$S/screens.json" '([.tool_link[0], .view_context[0], .permalink, .graphql.link] | unique) == ["http://localhost:8080/alpha/"]'
+check "screens: posts hidden from the site keep their link" jqf "$S/screens.json" '.hidden_link[0] == "http://localhost:8080/hidden-post/" and .row_hidden == "default" and .row_page == "default"'
+check "screens: View in the posts list" jqf "$S/screens.json" '.row | contains("href=\"https://acmetours.com/blog/alpha\"")'
+check "screens: columns hidden by default" jqf "$S/screens.json" '.columns == ["tags", "wpseo-links"]'
+check "screens: a saved column choice wins" jqf "$S/screens.json" '.columns_saved == ["tags"]'
+check "screens: only our box and Site Health" jqf "$S/screens.json" '.boxes == ["acme-start", "dashboard_site_health"] and .welcome == false'
+check "screens: no box for subscribers" jqf "$S/screens.json" '.boxes_subscriber == []'
+check "screens: box is escaped" jqf "$S/screens.json" '.box | contains("Use &lt;b&gt;one&lt;/b&gt; topic.") and (contains("<b>") | not)'
+check "screens: box lists drafts" jqf "$S/screens.json" '(.box | contains("&lt;b&gt;Other&lt;/b&gt; draft")) and (.box_author | contains("Title") | not)'
+check "screens: toolbar and preloaded editor" section_has "$S/admin.txt" 'view links' "^href='https://acmetours.com/blog/alpha'$"
+check "screens: editor preload" section_has "$S/admin.txt" 'view links' '^"link":"https:.*acmetours.com.*alpha"'
+check "screens: other pages as without it" cmp -s "$S/http.txt" "$C/http.txt"
+check "screens: REST and GraphQL as without it" cmp -s "$S/reads.json" "$C/reads.json"
+check "screens: no PHP errors" cmp -s "$S/php-log.txt" "$C/php-log.txt"
 
 check "public: http.txt as without core" cmp -s "$P/http.txt" "$N/http.txt"
 check "public: reads.json as without core" cmp -s "$P/reads.json" "$N/reads.json"

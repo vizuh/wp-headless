@@ -9,6 +9,16 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Versioning: [s
 
 ---
 
+## [2.2.0] — 2026-12-30
+
+### Added
+- Core module `screens`, with optional settings that are off by default:
+  - `dashboard` and `dashboard_help` replace the dashboard boxes with one box: write a post, drafts, recent posts and publishing steps. Site Health stays for administrators.
+  - `hidden_post_columns` hides columns in the posts list until a user picks their own in Screen Options.
+  - `public_post_url` points "View" links in the admin at the public article. REST and WPGraphQL readers still get the WordPress address.
+
+---
+
 ## [2.1.0] — 2026-12-27
 
 ### Added

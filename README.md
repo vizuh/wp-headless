@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/vizuh/wp-headless/actions/workflows/ci.yml/badge.svg)](https://github.com/vizuh/wp-headless/actions/workflows/ci.yml)
 
-**v2.4.0** · [Changelog](./CHANGELOG.md) · [Migration guide](./MIGRATING.md) · [Install](./INSTALL.md) · [Standard](./docs/standard.md)
+**v2.4.1** · [Changelog](./CHANGELOG.md) · [Migration guide](./MIGRATING.md) · [Install](./INSTALL.md) · [Standard](./docs/standard.md)
 
 WP Headless is a starter for sites that use WordPress as the content editor and Next.js as the public site.
 It has two parts that work together:

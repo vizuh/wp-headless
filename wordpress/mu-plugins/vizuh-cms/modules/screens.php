@@ -86,7 +86,12 @@ function vizuh_cms_dashboard_box(): void {
 	}
 }
 
-/** Prints the five latest posts of a status. People who cannot edit others' posts see only their own. */
+/**
+ * Prints the five latest posts of a status. People who cannot edit others' posts see only their own.
+ *
+ * Articles taken offline are drafts too, and would fill the list. They keep their slug and the date they were published,
+ * which is before their last edit. A new draft has no slug or no date, or a date its writer planned.
+ */
 function vizuh_cms_dashboard_posts( string $title, string $status, string $order_by ): void {
 	$query = array(
 		'post_status' => $status,
@@ -96,7 +101,16 @@ function vizuh_cms_dashboard_posts( string $title, string $status, string $order
 	if ( ! current_user_can( 'edit_others_posts' ) ) {
 		$query['author'] = get_current_user_id();
 	}
+	$never_published = static function ( string $where ): string {
+		global $wpdb;
+		return $where . " AND ( {$wpdb->posts}.post_name = '' OR {$wpdb->posts}.post_date_gmt = '0000-00-00 00:00:00' OR {$wpdb->posts}.post_date_gmt >= {$wpdb->posts}.post_modified_gmt )";
+	};
+	if ( 'draft' === $status ) {
+		$query['suppress_filters'] = false;
+		add_filter( 'posts_where', $never_published );
+	}
 	$posts = get_posts( $query );
+	remove_filter( 'posts_where', $never_published );
 
 	echo '<h3><strong>' . esc_html( $title ) . '</strong></h3>';
 	if ( ! $posts ) {

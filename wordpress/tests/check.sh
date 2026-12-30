@@ -151,6 +151,7 @@ check "screens: no top articles for authors" jqf "$S/screens.json" '.box_author 
 check "screens: only YouTube and Vimeo can be embedded" jqf "$S/screens.json" '.embeds == [null, null, "oembed_invalid_url", "oembed_invalid_url"] and .embed_script == true and .embed_html == ["<iframe></iframe>", "<a href=\"https://open.spotify.com/track/1\">https://open.spotify.com/track/1</a>"]'
 check "screens: a video file becomes a link" jqf "$S/screens.json" '.video_file == "<p><a href=\"https://example.com/talk.mp4\">https://example.com/talk.mp4</a></p>"'
 check "core screens: a video file plays as before" jqf "$C/screens.json" '.video_file | contains("<video")'
+check "screens: drafts leave out articles taken offline" jqf "$S/screens.json" '.drafts_have_dates == [true, true, true] and (.box | contains("Title planned") and contains("Title backdated")) and (.box | contains("Title offline") | not)'
 check "screens: other pages as without it" cmp -s "$S/http.txt" "$C/http.txt"
 check "screens: REST and GraphQL as without it" cmp -s "$S/reads.json" "$C/reads.json"
 # One scenario breaks PlugnRank on purpose, which must be logged and nothing else.

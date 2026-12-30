@@ -261,6 +261,32 @@ switch ( $scenario ) {
 				'post_title'  => '<b>Other</b> draft',
 			)
 		);
+		// Published last week, then taken offline.
+		$offline = $new_post( 'offline', array( 'post_date' => gmdate( 'Y-m-d H:i:s', time() - WEEK_IN_SECONDS ) ) );
+		wp_update_post(
+			array(
+				'ID'          => $offline,
+				'post_status' => 'draft',
+			)
+		);
+		// New drafts with a date: one planned, with a slug, and one in the past, edited since.
+		$dated = static fn ( string $slug, int $time, array $extra = array() ): int => $new_post(
+			$slug,
+			$extra + array(
+				'post_status'   => 'draft',
+				'post_date'     => gmdate( 'Y-m-d H:i:s', $time ),
+				'post_date_gmt' => gmdate( 'Y-m-d H:i:s', $time ),
+			)
+		);
+		$dated( 'planned', time() + WEEK_IN_SECONDS );
+		$past = $dated( 'backdated', time() - WEEK_IN_SECONDS, array( 'post_name' => '' ) );
+		wp_update_post(
+			array(
+				'ID'           => $past,
+				'post_content' => 'Edited',
+			)
+		);
+		$out_dates = array_map( static fn ( string $title ): bool => '0000-00-00 00:00:00' !== get_posts( array( 'title' => $title, 'post_status' => 'draft' ) )[0]->post_date_gmt, array( 'Title planned', 'Title backdated', 'Title offline' ) );
 		$boxes = static function (): array {
 			global $wp_meta_boxes;
 			$wp_meta_boxes = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride -- one list per user.
@@ -284,6 +310,7 @@ switch ( $scenario ) {
 		};
 
 		$out = array(
+			'drafts_have_dates' => $out_dates,
 			'columns'          => $cols(),
 			'boxes'            => $boxes(),
 			'welcome'          => has_action( 'welcome_panel' ),

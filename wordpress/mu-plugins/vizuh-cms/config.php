@@ -93,6 +93,9 @@ function vizuh_cms_config_errors( array $site, array $addresses ): array {
 	if ( vizuh_cms_host( $site['frontend_url'] ) === $cms_host ) {
 		return array( 'cms_url and frontend_url are the same site. The core is for headless sites only and would remove a public site from Google.' );
 	}
+	if ( '' !== $settings['public_post_url'] && vizuh_cms_host( $settings['public_post_url'] ) === $cms_host ) {
+		return array( 'public_post_url is on the CMS. It must be the address of an article on the public site.' );
+	}
 	return array();
 }
 

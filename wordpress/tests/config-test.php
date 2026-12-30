@@ -62,6 +62,7 @@ $expect( 'help as one text', $with( array( 'dashboard_help' => 'Add an excerpt.'
 $expect( 'column with a space', $with( array( 'hidden_post_columns' => array( 'wpseo links' ) ) ), 'hidden_post_columns' );
 $expect( 'public address without the slug', $with( array( 'public_post_url' => 'https://acmetours.com/blog/' ) ), 'public_post_url' );
 $expect( 'public address without a host', $with( array( 'public_post_url' => '/blog/%postname%' ) ), 'public_post_url' );
+$expect( 'public address on the CMS', $with( array( 'public_post_url' => 'https://cms.acmetours.com/%postname%' ) ), 'public_post_url is on the CMS' );
 $expect( 'pages as text', $with( array( 'show_pages' => 'no' ) ), 'show_pages' );
 
 $dir = sys_get_temp_dir() . '/vizuh-cms-config-' . getmypid();

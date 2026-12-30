@@ -28,7 +28,7 @@ mkdir "$WORK/none"
 
 # The optional editor screens, which the example leaves off.
 cp -R "$ROOT/example-site" "$WORK/screens-site"
-sed -i "s#^);#\t'dashboard' => true,\n\t'dashboard_help' => array( 'Use <b>one</b> topic.' ),\n\t'hidden_post_columns' => array( 'tags', 'wpseo-links' ),\n\t'public_post_url' => 'https://acmetours.com/blog/%postname%',\n\t'allowed_blocks' => array( 'core/paragraph', 'core/heading' ),\n);#" "$WORK/screens-site/config.php"
+sed -i "s#^);#\t'dashboard' => true,\n\t'dashboard_help' => array( 'Use <b>one</b> topic.' ),\n\t'hidden_post_columns' => array( 'tags', 'wpseo-links' ),\n\t'public_post_url' => 'https://acmetours.com/blog/%postname%',\n\t'allowed_blocks' => array( 'core/paragraph', 'core/heading' ),\n\t'dashboard_top_posts' => true,\n\t'allowed_embeds' => array( 'youtube', 'vimeo' ),\n);#" "$WORK/screens-site/config.php"
 "$ROOT/bin/build.sh" "$WORK/screens-site" "$WORK/screens" >/dev/null
 
 if ! "$ROOT/tests/run.sh" "$OUT" "core=$WORK/core:acme" "screens=$WORK/screens:acme" "public=$WORK/public:acme" "none=$WORK/none:acme"; then
@@ -125,7 +125,7 @@ check "core admin: no Appearance menu" section_lacks "$C/admin.txt" menu 'themes
 check "core admin: colour scheme is the client's" section_has "$C/admin.txt" 'colour scheme stylesheet' 'vizuh-cms-site/colors.css'
 check "core login: client stylesheet" grep -qF 'vizuh-cms-site/login.css' "$C/login-head.html"
 
-check "core screens: off by default" jq -e -n --slurpfile a "$C/screens.json" --slurpfile b "$N/screens.json" '$a[0] | del(.box, .box_author, .boxes, .boxes_subscriber) == ($b[0] | del(.box, .box_author, .boxes, .boxes_subscriber))'
+check "core screens: off by default" jq -e -n --slurpfile a "$C/screens.json" --slurpfile b "$N/screens.json" '$a[0] | del(.box, .box_author, .boxes, .boxes_subscriber, .top) == ($b[0] | del(.box, .box_author, .boxes, .boxes_subscriber, .top))'
 check "core screens: dashboard untouched" jqf "$C/screens.json" '.boxes | (index("dashboard_primary") != null) and (index("acme-start") | not)'
 check "screens: View sends editors to the public article" section_has "$S/view.txt" 'signed-in /alpha/' '^302 https://acmetours.com/blog/alpha$'
 check "screens: only that address changes" diff -q <(grep -vF 'acmetours.com/blog/alpha' "$S/view.txt") <(awk '/^== signed-in \/alpha\/$/ { print; getline; next } 1' "$C/view.txt")
@@ -144,6 +144,11 @@ check "core screens: every block is allowed" jqf "$C/screens.json" '.blocks_post
 check "screens: posts get the block list" jqf "$S/screens.json" '.blocks_post == ["core/paragraph", "core/heading"]'
 check "screens: pages and other editors keep every block" jqf "$S/screens.json" '.blocks_page == true and .blocks_none == true'
 check "screens: a stricter list from a plugin is kept" jqf "$S/screens.json" '.blocks_other_plugin == ["core/heading"] and .blocks_none_allowed == false'
+check "core screens: no top articles or embed limit" jqf "$C/screens.json" '(.top | map(contains("Top articles")) | any | not) and .embed_script == false and .embeds == [null, null, null, null]'
+check "screens: top articles by clicks, per post, published only" jqf "$S/screens.json" '.top[0] | contains("29 Nov to 26 Dec 2026") and (capture("(?<list>Top articles.*?</ul>)"; "s").list | [scan(">Title ([a-z0-9-]+)</a> <span class=\"description\">([^<]+)<")] == [["alpha","1,200 clicks, shown 5,000 times"],["bulk-2","7 clicks, shown 90 times"],["bulk-1","7 clicks, shown 80 times"],["bulk-3","2 clicks, shown 3 times"],["bulk-4","1 click, shown 9 times"]])'
+check "screens: top articles say when there are no numbers" jqf "$S/screens.json" '.top[1:3] | all(contains("No Google Search numbers yet") and contains("Recently published"))'
+check "screens: no top articles for authors" jqf "$S/screens.json" '.box_author | contains("Top articles") | not'
+check "screens: only YouTube and Vimeo can be embedded" jqf "$S/screens.json" '.embeds == [null, null, "oembed_invalid_url", "oembed_invalid_url"] and .embed_script == true'
 check "screens: other pages as without it" cmp -s "$S/http.txt" "$C/http.txt"
 check "screens: REST and GraphQL as without it" cmp -s "$S/reads.json" "$C/reads.json"
 check "screens: no PHP errors" cmp -s "$S/php-log.txt" "$C/php-log.txt"

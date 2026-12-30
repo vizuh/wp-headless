@@ -66,6 +66,9 @@ $expect( 'public address on the CMS', $with( array( 'public_post_url' => 'https:
 $expect( 'valid block list', $with( array( 'allowed_blocks' => array( 'core/paragraph', 'yoast-seo/breadcrumbs' ) ) ), null );
 $expect( 'block without a namespace', $with( array( 'allowed_blocks' => array( 'paragraph' ) ) ), 'allowed_blocks' );
 $expect( 'one block as text', $with( array( 'allowed_blocks' => 'core/paragraph' ) ), 'allowed_blocks' );
+$expect( 'valid embeds and top posts', $with( array( 'allowed_embeds' => array( 'youtube', 'vimeo' ), 'dashboard_top_posts' => true ) ), null );
+$expect( 'unknown embed provider', $with( array( 'allowed_embeds' => array( 'spotify' ) ) ), 'allowed_embeds must be a list of: youtube, vimeo.' );
+$expect( 'top posts as text', $with( array( 'dashboard_top_posts' => 'yes' ) ), 'dashboard_top_posts' );
 $expect( 'pages as text', $with( array( 'show_pages' => 'no' ) ), 'show_pages' );
 
 $dir = sys_get_temp_dir() . '/vizuh-cms-config-' . getmypid();

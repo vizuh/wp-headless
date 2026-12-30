@@ -3,9 +3,11 @@
  * Simpler admin screens for editors. Each part is off until the client config turns it on:
  *
  * - "dashboard" replaces the dashboard boxes with one box: write a post, drafts, recent posts, and "dashboard_help";
+ * - "dashboard_top_posts" adds the articles with the most Google clicks to that box, from the PlugnRank plugin;
  * - "hidden_post_columns" hides columns in the posts list until a user chooses their own in Screen Options;
  * - "public_post_url" sends editors who open a published post on this WordPress to the article on the public site;
- * - "allowed_blocks" limits the blocks an editor can add to a post, to those the public site shows well.
+ * - "allowed_blocks" limits the blocks an editor can add to a post, to those the public site shows well;
+ * - "allowed_embeds" limits the Embed block to video providers the public site shows.
  *
  * @package VizuhCms
  */
@@ -69,6 +71,9 @@ function vizuh_cms_dashboard_box(): void {
 		<a class="button" href="<?php echo esc_url( admin_url( 'edit.php' ) ); ?>">All posts</a>
 	</p>
 	<?php
+	if ( vizuh_cms( 'dashboard_top_posts' ) && current_user_can( 'edit_others_posts' ) ) {
+		vizuh_cms_dashboard_top_posts();
+	}
 	vizuh_cms_dashboard_posts( 'Drafts', 'draft', 'modified' );
 	vizuh_cms_dashboard_posts( 'Recently published', 'publish', 'date' );
 
@@ -100,15 +105,85 @@ function vizuh_cms_dashboard_posts( string $title, string $status, string $order
 	}
 	echo '<ul>';
 	foreach ( $posts as $post ) {
-		$name = '' === $post->post_title ? '(no title)' : $post->post_title;
-		$edit = get_edit_post_link( $post );
-		$view = vizuh_cms_public_post_url( $post );
-		echo '<li>' . ( $edit ? '<a href="' . esc_url( $edit ) . '">' . esc_html( $name ) . '</a>' : esc_html( $name ) );
-		echo ' <span class="description">' . esc_html( (string) get_the_date( 'j M Y', $post ) ) . '</span>';
-		echo $view ? ' <a href="' . esc_url( $view ) . '" aria-label="' . esc_attr( 'View ' . $name ) . '">View</a>' : '';
-		echo '</li>';
+		vizuh_cms_dashboard_row( $post, (string) get_the_date( 'j M Y', $post ) );
 	}
 	echo '</ul>';
+}
+
+/** Prints one post in a dashboard list: the title (opens the editor), a detail, and the public article. */
+function vizuh_cms_dashboard_row( WP_Post $post, string $detail ): void {
+	$name = '' === $post->post_title ? '(no title)' : $post->post_title;
+	$edit = get_edit_post_link( $post );
+	$view = vizuh_cms_public_post_url( $post );
+	echo '<li>' . ( $edit ? '<a href="' . esc_url( $edit ) . '">' . esc_html( $name ) . '</a>' : esc_html( $name ) );
+	echo ' <span class="description">' . esc_html( $detail ) . '</span>';
+	echo $view ? ' <a href="' . esc_url( $view ) . '" aria-label="' . esc_attr( 'View ' . $name ) . '">View</a>' : '';
+	echo '</li>';
+}
+
+/** Prints the five published posts with the most Google clicks in PlugnRank's current period (28 days). */
+function vizuh_cms_dashboard_top_posts(): void {
+	$search = vizuh_cms_search_numbers();
+	echo '<h3><strong>Top articles on Google</strong></h3>';
+	if ( ! $search ) {
+		echo '<p>No Google Search numbers yet. They come from PlugnRank.</p>';
+		return;
+	}
+
+	$posts = $search['numbers'] ? get_posts(
+		array(
+			'post__in'    => array_keys( $search['numbers'] ),
+			'numberposts' => -1,
+		)
+	) : array();
+	usort( $posts, static fn ( WP_Post $a, WP_Post $b ): int => $search['numbers'][ $b->ID ] <=> $search['numbers'][ $a->ID ] );
+
+	list( $from, $to ) = array_map( 'strtotime', $search['period'] );
+	echo '<p class="description">Clicks from Google Search, ' . esc_html( gmdate( 'j M', $from ) . ' to ' . gmdate( 'j M Y', $to ) ) . '.</p>';
+	if ( ! $posts ) {
+		echo '<p>None.</p>';
+		return;
+	}
+	echo '<ul>';
+	foreach ( array_slice( $posts, 0, 5 ) as $post ) {
+		list( $clicks, $impressions ) = $search['numbers'][ $post->ID ];
+		vizuh_cms_dashboard_row( $post, sprintf( '%s %s, shown %s times', number_format_i18n( $clicks ), 1 === $clicks ? 'click' : 'clicks', number_format_i18n( $impressions ) ) );
+	}
+	echo '</ul>';
+}
+
+/**
+ * Clicks and impressions of the posts with the most clicked addresses, from PlugnRank. Null without complete numbers.
+ *
+ * A post can have several addresses, for example after a move; PlugnRank adds them up per post.
+ *
+ * @return array{period: array{string, string}, numbers: array<int, array{int, int}>}|null
+ */
+function vizuh_cms_search_numbers(): ?array {
+	if ( ! class_exists( \PlugnRank\SearchData::class ) ) {
+		return null;
+	}
+	// PlugnRank updates on its own, so a change in these functions must not take the dashboard down.
+	try {
+		$windows = \PlugnRank\SearchData::windows();
+		if ( ! $windows || ! \PlugnRank\SearchData::isComplete( 'current' ) ) {
+			return null;
+		}
+		$ids     = array_filter( array_column( \PlugnRank\SearchData::pages( 'clicks', 50, 0 ), 'post_id' ) );
+		$numbers = array();
+		foreach ( \PlugnRank\SearchData::forPosts( $ids ) as $id => $periods ) {
+			if ( ! empty( $periods['current']['clicks'] ) ) {
+				$numbers[ $id ] = array( $periods['current']['clicks'], $periods['current']['impressions'] );
+			}
+		}
+		return array(
+			'period'  => $windows['current'],
+			'numbers' => $numbers,
+		);
+	} catch ( \Throwable $e ) {
+		error_log( 'Vizuh CMS: no search numbers from PlugnRank: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- the dashboard only says there are no numbers.
+		return null;
+	}
 }
 
 // ---- Posts list ----
@@ -160,3 +235,41 @@ add_filter(
 	20,
 	2
 );
+
+if ( vizuh_cms( 'allowed_embeds' ) ) {
+	// The editor: only these providers in the inserter, and only their addresses become embeds when pasted.
+	add_action(
+		'enqueue_block_editor_assets',
+		static function () {
+			wp_enqueue_script( 'vizuh-cms-embeds', WPMU_PLUGIN_URL . '/vizuh-cms/assets/embeds.js', array( 'wp-hooks' ), VIZUH_CMS_VERSION, false );
+			$data = array(
+				'providers' => vizuh_cms( 'allowed_embeds' ),
+				'hosts'     => vizuh_cms_embed_hosts(),
+			);
+			wp_add_inline_script( 'vizuh-cms-embeds', 'window.vizuhCmsEmbeds = ' . wp_json_encode( $data ) . ';', 'before' );
+		}
+	);
+
+	// The server: the generic Embed block asks this route for any address. Same answer as for an unknown provider, so the
+	// editor offers to turn the address into a link.
+	add_filter(
+		'rest_request_before_callbacks',
+		static function ( $response, $handler, $request ) {
+			if ( '/oembed/1.0/proxy' !== $request->get_route() || in_array( vizuh_cms_host( (string) $request['url'] ), vizuh_cms_embed_hosts(), true ) ) {
+				return $response;
+			}
+			return new WP_Error( 'oembed_invalid_url', get_status_header_desc( 404 ), array( 'status' => 404 ) );
+		},
+		10,
+		3
+	);
+}
+
+/**
+ * Hosts of the allowed embed providers.
+ *
+ * @return string[]
+ */
+function vizuh_cms_embed_hosts(): array {
+	return array_merge( ...array_values( array_intersect_key( VIZUH_CMS_EMBED_HOSTS, array_flip( vizuh_cms( 'allowed_embeds' ) ) ) ) );
+}

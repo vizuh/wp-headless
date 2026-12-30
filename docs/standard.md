@@ -103,7 +103,7 @@ A release must pass each gate that applies to its change.
 | Behaviour | `wordpress/tests/run.sh <out> old=<dir>:<prefix> new=<dir>:<prefix>`, then `diff -r` | What the site does, compared with a previous build. Runs in Podman |
 | Example site | `wordpress/tests/check.sh` | Builds `wordpress/example-site/` and checks the core on a throwaway WordPress. Runs in Podman |
 | Types | `npm run typecheck` | TypeScript (`tsc -p .`) |
-| Next.js behaviour | `npm test` | Revalidation and cache checks on a temporary Next.js app. Run `npm ci` first |
+| Next.js behaviour | `npm test` | Revalidation and cache checks on a temporary Next.js app, and the editor script that limits embeds. Run `npm ci` first |
 | Codegen | `npm run codegen` | GraphQL types generated from the WPGraphQL schema at `HEADLESS_WP_URL` |
 
 `composer test` runs the first three gates together.

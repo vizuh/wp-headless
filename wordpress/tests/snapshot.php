@@ -300,6 +300,41 @@ switch ( $scenario ) {
 		add_filter( 'allowed_block_types_all', '__return_false', 11 );
 		$out['blocks_none_allowed'] = $blocks( $by_slug( 'alpha' ) );
 
+		// Which addresses the embed route refuses before looking them up; null means it goes on.
+		$out['embeds'] = array_map(
+			static function ( string $url ) {
+				$request = new WP_REST_Request( 'GET', '/oembed/1.0/proxy' );
+				$request->set_param( 'url', $url );
+				$result = apply_filters( 'rest_request_before_callbacks', null, array(), $request );
+				return is_wp_error( $result ) ? $result->get_error_code() : $result;
+			},
+			array( 'https://www.youtube.com/watch?v=a', 'https://vimeo.com/1', 'https://open.spotify.com/track/1', 'https://youtube.com.example.com/' )
+		);
+		set_current_screen( 'post' );
+		do_action( 'enqueue_block_editor_assets' );
+		$out['embed_script'] = wp_script_is( 'vizuh-cms-embeds', 'enqueued' );
+
+		require __DIR__ . '/plugnrank-search-data.php';
+		$id = static fn ( string $slug ): int => $by_slug( $slug )->ID;
+
+		\PlugnRank\SearchData::$posts = array(
+			$id( 'bulk-1' )              => array( 7, 80 ),
+			$id( 'bulk-2' )              => array( 7, 90 ),
+			$id( 'alpha' )               => array( 1200, 5000 ),
+			$id( 'bulk-5' )              => array( 0, 400 ),
+			$id( 'bulk-4' )              => array( 1, 9 ),
+			$id( 'bulk-3' )              => array( 2, 3 ),
+			$by_slug( 'a-page', 'page' )->ID => array( 300, 300 ),
+			$new_post( 'gone', array( 'post_status' => 'draft' ) ) => array( 500, 500 ),
+		);
+		$out['top']                       = array( $box() );
+		\PlugnRank\SearchData::$complete = false;
+		$out['top'][]                     = $box();
+		\PlugnRank\SearchData::$complete = true;
+		\PlugnRank\SearchData::$broken   = true;
+		$out['top'][]                     = $box();
+		\PlugnRank\SearchData::$broken   = false;
+
 		// An author sees only their own posts; a subscriber gets no box.
 		$author = wp_insert_user(
 			array(

@@ -132,7 +132,7 @@ Unknown keys are an error.
 
 - `core/list` needs `core/list-item`.
 - "Convert to blocks" on an old post does nothing when the result needs a block that is not in the list. Posts with leftover HTML need `core/html`.
-- `allowed_embeds` needs `core/embed` in the list. With it, other addresses stay text when pasted, and the Embed block refuses them on every editing screen.
+- `allowed_embeds` needs `core/embed` in the list. With it, other addresses stay text when pasted, the Embed block refuses them on every editing screen, and published posts show them as links.
 
 ### When it refuses to start
 

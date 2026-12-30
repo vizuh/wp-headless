@@ -138,7 +138,7 @@ function vizuh_cms_dashboard_top_posts(): void {
 	) : array();
 	usort( $posts, static fn ( WP_Post $a, WP_Post $b ): int => $search['numbers'][ $b->ID ] <=> $search['numbers'][ $a->ID ] );
 
-	list( $from, $to ) = array_map( 'strtotime', $search['period'] );
+	list( $from, $to ) = $search['period'];
 	echo '<p class="description">Clicks from Google Search, ' . esc_html( gmdate( 'j M', $from ) . ' to ' . gmdate( 'j M Y', $to ) ) . '.</p>';
 	if ( ! $posts ) {
 		echo '<p>None.</p>';
@@ -157,7 +157,7 @@ function vizuh_cms_dashboard_top_posts(): void {
  *
  * A post can have several addresses, for example after a move; PlugnRank adds them up per post.
  *
- * @return array{period: array{string, string}, numbers: array<int, array{int, int}>}|null
+ * @return array{period: array<int, int|false>, numbers: array<int, array{int, int}>}|null
  */
 function vizuh_cms_search_numbers(): ?array {
 	if ( ! class_exists( \PlugnRank\SearchData::class ) ) {
@@ -166,10 +166,12 @@ function vizuh_cms_search_numbers(): ?array {
 	// PlugnRank updates on its own, so a change in these functions must not take the dashboard down.
 	try {
 		$windows = \PlugnRank\SearchData::windows();
-		if ( ! $windows || ! \PlugnRank\SearchData::isComplete( 'current' ) ) {
+		// PlugnRank can have the totals of the site without the numbers of its posts.
+		if ( ! $windows || ! \PlugnRank\SearchData::isComplete( 'current' ) || ! \PlugnRank\SearchData::hasPostNumbers( 'current' ) ) {
 			return null;
 		}
-		$ids     = array_filter( array_column( \PlugnRank\SearchData::pages( 'clicks', 50, 0 ), 'post_id' ) );
+		// Addresses, not posts: home and landing pages come first on many sites, so the limit is generous.
+		$ids     = array_filter( array_column( \PlugnRank\SearchData::pages( 'clicks', 1000, 0 ), 'post_id' ) );
 		$numbers = array();
 		foreach ( \PlugnRank\SearchData::forPosts( $ids ) as $id => $periods ) {
 			if ( ! empty( $periods['current']['clicks'] ) ) {
@@ -177,7 +179,7 @@ function vizuh_cms_search_numbers(): ?array {
 			}
 		}
 		return array(
-			'period'  => $windows['current'],
+			'period'  => array_map( 'strtotime', $windows['current'] ),
 			'numbers' => $numbers,
 		);
 	} catch ( \Throwable $e ) {
@@ -255,7 +257,7 @@ if ( vizuh_cms( 'allowed_embeds' ) ) {
 	add_filter(
 		'rest_request_before_callbacks',
 		static function ( $response, $handler, $request ) {
-			if ( '/oembed/1.0/proxy' !== $request->get_route() || in_array( vizuh_cms_host( (string) $request['url'] ), vizuh_cms_embed_hosts(), true ) ) {
+			if ( 0 !== strcasecmp( '/oembed/1.0/proxy', $request->get_route() ) || vizuh_cms_can_embed( (string) $request['url'] ) ) {
 				return $response;
 			}
 			return new WP_Error( 'oembed_invalid_url', get_status_header_desc( 404 ), array( 'status' => 404 ) );
@@ -263,6 +265,20 @@ if ( vizuh_cms( 'allowed_embeds' ) ) {
 		10,
 		3
 	);
+
+	// The published post: WordPress also embeds an address that is alone in a paragraph. The public site would drop that
+	// embed, so readers get a link instead.
+	add_filter(
+		'embed_oembed_html',
+		static fn ( $html, $url ) => vizuh_cms_can_embed( (string) $url ) ? $html : '<a href="' . esc_url( $url ) . '">' . esc_html( $url ) . '</a>',
+		20,
+		2
+	);
+}
+
+/** Whether an address belongs to an allowed embed provider. */
+function vizuh_cms_can_embed( string $url ): bool {
+	return in_array( vizuh_cms_host( $url ), vizuh_cms_embed_hosts(), true );
 }
 
 /**

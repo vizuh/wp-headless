@@ -2,7 +2,7 @@
  * Limits the Embed block to the providers in the client's "allowed_embeds".
  *
  * Without this, pasting any address on its own line, or converting an old post that has one, makes an embed. Other
- * addresses now stay text. The server refuses to embed them too (modules/screens.php).
+ * addresses now stay text. The server applies the same limit (modules/screens.php).
  */
 ( function ( hooks, config ) {
 	function isAllowed( text ) {

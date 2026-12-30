@@ -144,14 +144,16 @@ check "core screens: every block is allowed" jqf "$C/screens.json" '.blocks_post
 check "screens: posts get the block list" jqf "$S/screens.json" '.blocks_post == ["core/paragraph", "core/heading"]'
 check "screens: pages and other editors keep every block" jqf "$S/screens.json" '.blocks_page == true and .blocks_none == true'
 check "screens: a stricter list from a plugin is kept" jqf "$S/screens.json" '.blocks_other_plugin == ["core/heading"] and .blocks_none_allowed == false'
-check "core screens: no top articles or embed limit" jqf "$C/screens.json" '(.top | map(contains("Top articles")) | any | not) and .embed_script == false and .embeds == [null, null, null, null]'
+check "core screens: no top articles or embed limit" jqf "$C/screens.json" '(.top | map(contains("Top articles")) | any | not) and .embed_script == false and .embeds == [null, null, null, null] and .embed_html == ["<iframe></iframe>", "<iframe></iframe>"]'
 check "screens: top articles by clicks, per post, published only" jqf "$S/screens.json" '.top[0] | contains("29 Nov to 26 Dec 2026") and (capture("(?<list>Top articles.*?</ul>)"; "s").list | [scan(">Title ([a-z0-9-]+)</a> <span class=\"description\">([^<]+)<")] == [["alpha","1,200 clicks, shown 5,000 times"],["bulk-2","7 clicks, shown 90 times"],["bulk-1","7 clicks, shown 80 times"],["bulk-3","2 clicks, shown 3 times"],["bulk-4","1 click, shown 9 times"]])'
-check "screens: top articles say when there are no numbers" jqf "$S/screens.json" '.top[1:3] | all(contains("No Google Search numbers yet") and contains("Recently published"))'
+check "screens: top articles say when there are no numbers" jqf "$S/screens.json" '(.top | length == 4) and (.top[1:4] | all(contains("No Google Search numbers yet") and contains("Recently published")))'
 check "screens: no top articles for authors" jqf "$S/screens.json" '.box_author | contains("Top articles") | not'
-check "screens: only YouTube and Vimeo can be embedded" jqf "$S/screens.json" '.embeds == [null, null, "oembed_invalid_url", "oembed_invalid_url"] and .embed_script == true'
+check "screens: only YouTube and Vimeo can be embedded" jqf "$S/screens.json" '.embeds == [null, null, "oembed_invalid_url", "oembed_invalid_url"] and .embed_script == true and .embed_html == ["<iframe></iframe>", "<a href=\"https://open.spotify.com/track/1\">https://open.spotify.com/track/1</a>"]'
 check "screens: other pages as without it" cmp -s "$S/http.txt" "$C/http.txt"
 check "screens: REST and GraphQL as without it" cmp -s "$S/reads.json" "$C/reads.json"
-check "screens: no PHP errors" cmp -s "$S/php-log.txt" "$C/php-log.txt"
+# One scenario breaks PlugnRank on purpose, which must be logged and nothing else.
+check "screens: a broken PlugnRank is logged" grep -qF 'Vizuh CMS: no search numbers from PlugnRank: PlugnRank changed.' "$S/php-log.txt"
+check "screens: no other PHP errors" cmp -s <(grep -vF 'no search numbers from PlugnRank' "$S/php-log.txt") "$C/php-log.txt"
 
 check "public: http.txt as without core" cmp -s "$P/http.txt" "$N/http.txt"
 check "public: reads.json as without core" cmp -s "$P/reads.json" "$N/reads.json"

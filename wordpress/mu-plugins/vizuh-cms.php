@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Vizuh CMS core
  * Description: Shared must-use plugin for headless WordPress sites whose public pages are rendered by Next.js. Client settings live in vizuh-cms-site/.
- * Version: 2.3.0
+ * Version: 2.4.0
  * Requires PHP: 8.1
  * License: GPL-2.0-or-later
  *
@@ -14,7 +14,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-const VIZUH_CMS_VERSION = '2.3.0';
+const VIZUH_CMS_VERSION = '2.4.0';
 
 // Load order. Every module is on unless the client config lists it in "disabled_modules".
 const VIZUH_CMS_MODULES = array(

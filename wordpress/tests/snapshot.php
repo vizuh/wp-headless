@@ -247,6 +247,8 @@ switch ( $scenario ) {
 	case 'screens':
 		require_once ABSPATH . 'wp-admin/includes/admin.php';
 		require_once ABSPATH . 'wp-admin/includes/dashboard.php';
+		// Before PlugnRank's own class can load. "box" below runs without any numbers.
+		require __DIR__ . '/plugnrank-search-data.php';
 		wp_set_current_user( 1 );
 		$cols = static function (): array {
 			set_current_screen( 'edit-post' );
@@ -299,6 +301,50 @@ switch ( $scenario ) {
 		$out['blocks_other_plugin'] = $blocks( $by_slug( 'alpha' ) );
 		add_filter( 'allowed_block_types_all', '__return_false', 11 );
 		$out['blocks_none_allowed'] = $blocks( $by_slug( 'alpha' ) );
+
+		// Which addresses the embed route refuses before looking them up; null means it goes on.
+		$out['embeds'] = array_map(
+			static function ( string $url ) {
+				$request = new WP_REST_Request( 'GET', str_contains( $url, 'spotify' ) ? '/oembed/1.0/PROXY' : '/oembed/1.0/proxy' );
+				$request->set_param( 'url', $url );
+				$result = apply_filters( 'rest_request_before_callbacks', null, array(), $request );
+				return is_wp_error( $result ) ? $result->get_error_code() : $result;
+			},
+			array( 'https://www.youtube.com/watch?v=a', 'https://vimeo.com/1', 'https://open.spotify.com/track/1', 'https://youtube.com.example.com/' )
+		);
+		// What the published post shows for an address alone in a paragraph.
+		$out['embed_html'] = array_map(
+			static fn ( string $url ) => apply_filters( 'embed_oembed_html', '<iframe></iframe>', $url, array(), 0 ),
+			array( 'https://youtu.be/a', 'https://open.spotify.com/track/1' )
+		);
+		// A video file goes through WordPress's own player, so this one runs the real content filter.
+		$out['video_file'] = trim( apply_filters( 'the_content', "<p>https://example.com/talk.mp4</p>" ) );
+		set_current_screen( 'post' );
+		do_action( 'enqueue_block_editor_assets' );
+		$out['embed_script'] = wp_script_is( 'vizuh-cms-embeds', 'enqueued' );
+
+		$id = static fn ( string $slug ): int => $by_slug( $slug )->ID;
+
+		\PlugnRank\SearchData::$posts = array(
+			$id( 'bulk-1' )              => array( 7, 80 ),
+			$id( 'bulk-2' )              => array( 7, 90 ),
+			$id( 'alpha' )               => array( 1200, 5000 ),
+			$id( 'bulk-5' )              => array( 0, 400 ),
+			$id( 'bulk-4' )              => array( 1, 9 ),
+			$id( 'bulk-3' )              => array( 2, 3 ),
+			$by_slug( 'a-page', 'page' )->ID => array( 300, 300 ),
+			$new_post( 'gone', array( 'post_status' => 'draft' ) ) => array( 500, 500 ),
+		);
+		$out['top']                       = array( $box() );
+		\PlugnRank\SearchData::$complete = false;
+		$out['top'][]                     = $box();
+		\PlugnRank\SearchData::$complete = true;
+		\PlugnRank\SearchData::$per_post = false;
+		$out['top'][]                     = $box();
+		\PlugnRank\SearchData::$per_post = true;
+		\PlugnRank\SearchData::$broken   = true;
+		$out['top'][]                     = $box();
+		\PlugnRank\SearchData::$broken   = false;
 
 		// An author sees only their own posts; a subscriber gets no box.
 		$author = wp_insert_user(

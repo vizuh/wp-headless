@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/vizuh/wp-headless/actions/workflows/ci.yml/badge.svg)](https://github.com/vizuh/wp-headless/actions/workflows/ci.yml)
 
-**v2.3.0** · [Changelog](./CHANGELOG.md) · [Migration guide](./MIGRATING.md) · [Install](./INSTALL.md) · [Standard](./docs/standard.md)
+**v2.4.0** · [Changelog](./CHANGELOG.md) · [Migration guide](./MIGRATING.md) · [Install](./INSTALL.md) · [Standard](./docs/standard.md)
 
 WP Headless is a starter for sites that use WordPress as the content editor and Next.js as the public site.
 It has two parts that work together:
@@ -116,9 +116,11 @@ return array(
 	'app_password_users' => array(),                   // Logins allowed to have an application password.
 	'dashboard'          => false,                     // true: one box to write, find drafts and see recent posts.
 	'dashboard_help'     => array(),                   // "How to publish" steps in that box, one text per step.
+	'dashboard_top_posts' => false,                    // true: articles with the most Google clicks. Needs PlugnRank.
 	'hidden_post_columns' => array(),                  // Posts list columns hidden until a user picks their own.
 	'public_post_url'    => '',                        // For example 'https://acmetours.com/blog/%postname%'.
 	'allowed_blocks'     => array(),                   // Blocks editors can add to posts, see below. Empty: all.
+	'allowed_embeds'     => array(),                   // array( 'youtube', 'vimeo' ), or one of them. Empty: all.
 	'disabled_modules'   => array(),
 );
 ```
@@ -130,6 +132,7 @@ Unknown keys are an error.
 
 - `core/list` needs `core/list-item`.
 - "Convert to blocks" on an old post does nothing when the result needs a block that is not in the list. Posts with leftover HTML need `core/html`.
+- `allowed_embeds` needs `core/embed` in the list. With it, other addresses stay text when pasted, the Embed block refuses them on every editing screen, and published posts show them as links.
 
 ### When it refuses to start
 
@@ -455,7 +458,7 @@ GitHub Actions runs all of these on every pull request, and once a week against 
 - WordPress side: `cd wordpress && composer install && composer test`. This runs the coding standards, the static analysis, and the config tests.
 - Example site: `wordpress/tests/check.sh`. It builds `wordpress/example-site/` and checks the core on a throwaway WordPress in Podman.
 - Behaviour: `wordpress/tests/run.sh` (see [Build and test](#build-and-test)).
-- Next.js side: `npm run typecheck` runs `tsc -p .`. `npm test` runs `tests/next/run.sh`, which checks revalidation and caching on a temporary Next.js app. Run `npm ci` first.
+- Next.js side: `npm run typecheck` runs `tsc -p .`. `npm test` runs `wordpress/tests/embeds-test.mjs` (the editor script that limits embeds) and `tests/next/run.sh`, which checks revalidation and caching on a temporary Next.js app. Run `npm ci` first.
 
 ---
 

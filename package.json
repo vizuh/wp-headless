@@ -1,6 +1,6 @@
 {
   "name": "wp-headless",
-  "version": "2.3.0",
+  "version": "2.4.0",
   "description": "Next.js scaffold for headless WordPress via WPGraphQL: env, client, ISR, SEO, queries.",
   "private": true,
   "license": "MIT",
@@ -12,7 +12,7 @@
     "codegen": "dotenv -e .env.local -- graphql-codegen",
     "codegen:watch": "dotenv -e .env.local -- graphql-codegen --watch",
     "typecheck": "tsc -p .",
-    "test": "tests/next/run.sh"
+    "test": "node wordpress/tests/embeds-test.mjs && tests/next/run.sh"
   },
   "devDependencies": {
     "@graphql-codegen/cli": "^5.0.0",

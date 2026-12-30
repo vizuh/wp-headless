@@ -9,6 +9,14 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/). Versioning: [s
 
 ---
 
+## [2.4.0] — 2026-12-30
+
+### Added
+- Optional setting `dashboard_top_posts`: the five articles with the most Google clicks in the dashboard box, from the PlugnRank plugin. For people who can edit others' posts.
+- Optional setting `allowed_embeds`: limits the Embed block to YouTube, Vimeo, or both.
+
+---
+
 ## [2.3.0] — 2026-12-30
 
 ### Added

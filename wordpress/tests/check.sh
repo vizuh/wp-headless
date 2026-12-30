@@ -28,7 +28,7 @@ mkdir "$WORK/none"
 
 # The optional editor screens, which the example leaves off.
 cp -R "$ROOT/example-site" "$WORK/screens-site"
-sed -i "s#^);#\t'dashboard' => true,\n\t'dashboard_help' => array( 'Use <b>one</b> topic.' ),\n\t'hidden_post_columns' => array( 'tags', 'wpseo-links' ),\n\t'public_post_url' => 'https://acmetours.com/blog/%postname%',\n);#" "$WORK/screens-site/config.php"
+sed -i "s#^);#\t'dashboard' => true,\n\t'dashboard_help' => array( 'Use <b>one</b> topic.' ),\n\t'hidden_post_columns' => array( 'tags', 'wpseo-links' ),\n\t'public_post_url' => 'https://acmetours.com/blog/%postname%',\n\t'allowed_blocks' => array( 'core/paragraph', 'core/heading' ),\n);#" "$WORK/screens-site/config.php"
 "$ROOT/bin/build.sh" "$WORK/screens-site" "$WORK/screens" >/dev/null
 
 if ! "$ROOT/tests/run.sh" "$OUT" "core=$WORK/core:acme" "screens=$WORK/screens:acme" "public=$WORK/public:acme" "none=$WORK/none:acme"; then
@@ -140,6 +140,10 @@ check "screens: no box for subscribers" jqf "$S/screens.json" '.boxes_subscriber
 check "screens: box is escaped" jqf "$S/screens.json" '.box | contains("Use &lt;b&gt;one&lt;/b&gt; topic.") and (contains("<b>") | not)'
 check "screens: box lists drafts" jqf "$S/screens.json" '(.box | contains("&lt;b&gt;Other&lt;/b&gt; draft")) and (.box_author | contains("Title own-draft")) and (.box_author | contains("Other") or contains("alpha") | not)'
 check "screens: box links to public articles" jqf "$S/screens.json" '[.box | scan("href=\"https://acmetours.com/blog/([a-z0-9-]+)\"")[0]] | length > 0 and (index("locked") or index("hidden-post") | not)'
+check "core screens: every block is allowed" jqf "$C/screens.json" '.blocks_post == true'
+check "screens: posts get the block list" jqf "$S/screens.json" '.blocks_post == ["core/paragraph", "core/heading"]'
+check "screens: pages and other editors keep every block" jqf "$S/screens.json" '.blocks_page == true and .blocks_none == true'
+check "screens: a stricter list from a plugin is kept" jqf "$S/screens.json" '.blocks_other_plugin == ["core/heading"] and .blocks_none_allowed == false'
 check "screens: other pages as without it" cmp -s "$S/http.txt" "$C/http.txt"
 check "screens: REST and GraphQL as without it" cmp -s "$S/reads.json" "$C/reads.json"
 check "screens: no PHP errors" cmp -s "$S/php-log.txt" "$C/php-log.txt"

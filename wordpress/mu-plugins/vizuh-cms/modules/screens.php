@@ -4,7 +4,8 @@
  *
  * - "dashboard" replaces the dashboard boxes with one box: write a post, drafts, recent posts, and "dashboard_help";
  * - "hidden_post_columns" hides columns in the posts list until a user chooses their own in Screen Options;
- * - "public_post_url" sends editors who open a published post on this WordPress to the article on the public site.
+ * - "public_post_url" sends editors who open a published post on this WordPress to the article on the public site;
+ * - "allowed_blocks" limits the blocks an editor can add to a post, to those the public site shows well.
  *
  * @package VizuhCms
  */
@@ -141,4 +142,21 @@ add_action(
 			exit;
 		}
 	}
+);
+
+// ---- Block editor ----
+// Only adding is limited. A post that already uses another block opens, saves and shows as before.
+
+add_filter(
+	'allowed_block_types_all',
+	static function ( $allowed, $context ) {
+		$list = vizuh_cms( 'allowed_blocks' );
+		if ( array() === $list || false === $allowed || 'post' !== ( $context->post->post_type ?? '' ) ) {
+			return $allowed;
+		}
+		// Keep a stricter list from another plugin.
+		return is_array( $allowed ) ? array_values( array_intersect( $list, $allowed ) ) : $list;
+	},
+	20,
+	2
 );

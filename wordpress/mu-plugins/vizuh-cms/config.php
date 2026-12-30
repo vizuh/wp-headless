@@ -16,6 +16,7 @@ const VIZUH_CMS_DEFAULTS = array(
 	'dashboard_help'      => array(),
 	'hidden_post_columns' => array(),
 	'public_post_url'     => '',
+	'allowed_blocks'      => array(),
 	'disabled_modules'    => array(),
 );
 
@@ -67,10 +68,16 @@ function vizuh_cms_config_errors( array $site, array $addresses ): array {
 		'dashboard must be true or false.'                 => is_bool( $settings['dashboard'] ),
 		'dashboard_help must be a list of texts.'          => $is_list( $settings['dashboard_help'], '/\S/' ),
 		'hidden_post_columns must be a list of column names.' => $is_list( $settings['hidden_post_columns'], '/^[\w-]+$/D' ),
+		'allowed_blocks must be a list of block names, like core/paragraph.' => $is_list( $settings['allowed_blocks'], '#^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$#D' ),
 		'public_post_url must be an http(s) address with %postname%.' => '' === $settings['public_post_url'] || $is_match( 'public_post_url', '#^https?://[^/\s%]+/[^\s%]*%postname%[^\s%]*$#D' ),
 		'disabled_modules must be a list of module names.' => $is_list( $settings['disabled_modules'], '/^(' . implode( '|', VIZUH_CMS_MODULES ) . ')$/D' ),
 	);
-	$errors   = array_keys( array_filter( $checks, static fn ( bool $ok ) => ! $ok ) );
+	$errors   = array();
+	foreach ( $checks as $message => $ok ) {
+		if ( ! $ok ) {
+			$errors[] = $message;
+		}
+	}
 
 	$known   = array_merge( array( 'prefix', 'name', 'graphql_prefix', 'cms_url', 'frontend_url', 'scheme_colors' ), array_keys( VIZUH_CMS_DEFAULTS ) );
 	$unknown = array_diff( array_keys( $site ), $known );

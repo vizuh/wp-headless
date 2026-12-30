@@ -1,6 +1,6 @@
 {
   "name": "wp-headless",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Next.js scaffold for headless WordPress via WPGraphQL: env, client, ISR, SEO, queries.",
   "private": true,
   "license": "MIT",

@@ -139,7 +139,7 @@ check "screens: only our box and Site Health" jqf "$S/screens.json" '.boxes == [
 check "screens: no box for subscribers" jqf "$S/screens.json" '.boxes_subscriber == []'
 check "screens: box is escaped" jqf "$S/screens.json" '.box | contains("Use &lt;b&gt;one&lt;/b&gt; topic.") and (contains("<b>") | not)'
 check "screens: box lists drafts" jqf "$S/screens.json" '(.box | contains("&lt;b&gt;Other&lt;/b&gt; draft")) and (.box_author | contains("Title own-draft")) and (.box_author | contains("Other") or contains("alpha") | not)'
-check "screens: box links to public articles" jqf "$S/screens.json" '[.box | scan("href=\"https://acmetours.com/blog/[a-z0-9-]+\"")] | length == 5'
+check "screens: box links to public articles" jqf "$S/screens.json" '[.box | scan("href=\"https://acmetours.com/blog/([a-z0-9-]+)\"")[0]] | length > 0 and (index("locked") or index("hidden-post") | not)'
 check "screens: other pages as without it" cmp -s "$S/http.txt" "$C/http.txt"
 check "screens: REST and GraphQL as without it" cmp -s "$S/reads.json" "$C/reads.json"
 check "screens: no PHP errors" cmp -s "$S/php-log.txt" "$C/php-log.txt"

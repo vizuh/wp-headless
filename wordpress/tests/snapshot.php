@@ -66,6 +66,7 @@ switch ( $scenario ) {
 		}
 		$new_post( 'hidden-post', array( 'post_category' => array( (int) get_option( 'default_category' ) ) ) );
 		$new_post( 'a-page', array( 'post_type' => 'page' ) );
+		$new_post( 'locked', array( 'post_password' => 'secret' ) );
 		return;
 
 	case 'hook-one-post':
@@ -241,6 +242,75 @@ switch ( $scenario ) {
 		$mailer = new \PHPMailer\PHPMailer\PHPMailer();
 		do_action_ref_array( 'phpmailer_init', array( &$mailer ) );
 		$out['smtp'] = array( $mailer->Host, $mailer->Port, $mailer->Username, $mailer->Password, $mailer->SMTPSecure, $mailer->Mailer ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName
+		break;
+
+	case 'screens':
+		require_once ABSPATH . 'wp-admin/includes/admin.php';
+		require_once ABSPATH . 'wp-admin/includes/dashboard.php';
+		wp_set_current_user( 1 );
+		$cols = static function (): array {
+			set_current_screen( 'edit-post' );
+			return get_hidden_columns( get_current_screen() );
+		};
+		$new_post(
+			'other-draft',
+			array(
+				'post_status' => 'draft',
+				'post_title'  => '<b>Other</b> draft',
+			)
+		);
+		$boxes = static function (): array {
+			global $wp_meta_boxes;
+			$wp_meta_boxes = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride -- one list per user.
+			set_current_screen( 'dashboard' );
+			wp_dashboard_setup();
+			$ids = array();
+			foreach ( $wp_meta_boxes['dashboard'] ?? array() as $priorities ) {
+				foreach ( $priorities as $list ) {
+					$ids = array_merge( $ids, array_keys( array_filter( $list ) ) );
+				}
+			}
+			sort( $ids );
+			return $ids;
+		};
+		$box   = static function (): string {
+			ob_start();
+			if ( function_exists( 'vizuh_cms_dashboard_box' ) ) {
+				vizuh_cms_dashboard_box();
+			}
+			return ob_get_clean();
+		};
+
+		$out = array(
+			'columns'          => $cols(),
+			'boxes'            => $boxes(),
+			'welcome'          => has_action( 'welcome_panel' ),
+			'box'              => $box(),
+		);
+		update_user_meta( 1, 'manageedit-postcolumnshidden', array( 'tags' ) );
+		$out['columns_saved'] = $cols();
+
+		// An author sees only their own posts; a subscriber gets no box.
+		$author = wp_insert_user(
+			array(
+				'user_login' => 'writer',
+				'user_pass'  => 'x',
+				'role'       => 'author',
+			)
+		);
+		wp_set_current_user( $author );
+		$new_post(
+			'own-draft',
+			array(
+				'post_status' => 'draft',
+				'post_author' => $author,
+			)
+		);
+		$out['box_author'] = $box();
+		get_user_by( 'id', $author )->set_role( 'subscriber' );
+		wp_set_current_user( 0 );
+		wp_set_current_user( $author );
+		$out['boxes_subscriber'] = $boxes();
 		break;
 
 	default:

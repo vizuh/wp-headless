@@ -10,7 +10,7 @@
 // phpcs:disable WordPress.Security.EscapeOutput, WordPress.WP.AlternativeFunctions, Squiz.Commenting
 
 define( 'ABSPATH', __DIR__ );
-const VIZUH_CMS_MODULES = array( 'guard', 'trim', 'uncategorized', 'autoupdate', 'notices', 'smtp', 'brand', 'editorial', 'revalidate' );
+const VIZUH_CMS_MODULES = array( 'guard', 'trim', 'uncategorized', 'autoupdate', 'notices', 'smtp', 'brand', 'editorial', 'revalidate', 'screens' );
 
 function wp_parse_url( string $url ) {
 	return parse_url( $url );
@@ -56,6 +56,13 @@ $expect( 'misspelled setting', $with( array( 'app_pasword_users' => array( 'x' )
 $expect( 'unknown module', $with( array( 'disabled_modules' => array( 'editorials' ) ) ), 'disabled_modules' );
 $expect( 'nested list in modules', $with( array( 'disabled_modules' => array( array( 'editorial' ) ) ) ), 'disabled_modules' );
 $expect( 'login as a string', $with( array( 'app_password_users' => 'publisher' ) ), 'app_password_users' );
+$expect( 'valid screens settings', $with( array( 'dashboard' => true, 'dashboard_help' => array( 'Add an excerpt.' ), 'hidden_post_columns' => array( 'wpseo-links' ), 'public_post_url' => 'https://acmetours.com/blog/%postname%' ) ), null );
+$expect( 'dashboard as text', $with( array( 'dashboard' => 'yes' ) ), 'dashboard must' );
+$expect( 'help as one text', $with( array( 'dashboard_help' => 'Add an excerpt.' ) ), 'dashboard_help' );
+$expect( 'column with a space', $with( array( 'hidden_post_columns' => array( 'wpseo links' ) ) ), 'hidden_post_columns' );
+$expect( 'public address without the slug', $with( array( 'public_post_url' => 'https://acmetours.com/blog/' ) ), 'public_post_url' );
+$expect( 'public address without a host', $with( array( 'public_post_url' => '/blog/%postname%' ) ), 'public_post_url' );
+$expect( 'public address on the CMS', $with( array( 'public_post_url' => 'https://cms.acmetours.com/%postname%' ) ), 'public_post_url is on the CMS' );
 $expect( 'pages as text', $with( array( 'show_pages' => 'no' ) ), 'show_pages' );
 
 $dir = sys_get_temp_dir() . '/vizuh-cms-config-' . getmypid();

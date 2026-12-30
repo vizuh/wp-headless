@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/vizuh/wp-headless/actions/workflows/ci.yml/badge.svg)](https://github.com/vizuh/wp-headless/actions/workflows/ci.yml)
 
-**v2.1.0** · [Changelog](./CHANGELOG.md) · [Migration guide](./MIGRATING.md) · [Install](./INSTALL.md) · [Standard](./docs/standard.md)
+**v2.2.0** · [Changelog](./CHANGELOG.md) · [Migration guide](./MIGRATING.md) · [Install](./INSTALL.md) · [Standard](./docs/standard.md)
 
 WP Headless is a starter for sites that use WordPress as the content editor and Next.js as the public site.
 It has two parts that work together:
@@ -87,6 +87,7 @@ Typical content: blog posts, case studies, team pages, and other content that ed
 | `brand` | Client colours and logo in the admin and on the login page |
 | `editorial` | "Updated by an editor" flag, sources and author details, in WPGraphQL |
 | `revalidate` | Calls the Next.js `/api/revalidate` route when content changes, using `<PREFIX>_REVALIDATE_URL` and `<PREFIX>_REVALIDATE_SECRET` |
+| `screens` | Optional simpler screens for editors: one dashboard box, fewer columns in the posts list, "View" links that lead to the public article. Each part is off until its setting is used |
 
 Every module is on unless the client config lists it in `disabled_modules`.
 
@@ -113,6 +114,10 @@ return array(
 	'hidden_categories'  => array( 'uncategorized' ),
 	'show_pages'         => false,
 	'app_password_users' => array(),                   // Logins allowed to have an application password.
+	'dashboard'          => false,                     // true: one box to write, find drafts and see recent posts.
+	'dashboard_help'     => array(),                   // "How to publish" steps in that box, one text per step.
+	'hidden_post_columns' => array(),                  // Posts list columns hidden until a user picks their own.
+	'public_post_url'    => '',                        // For example 'https://acmetours.com/blog/%postname%'.
 	'disabled_modules'   => array(),
 );
 ```

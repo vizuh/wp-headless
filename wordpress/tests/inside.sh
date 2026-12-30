@@ -56,7 +56,7 @@ wp eval-file /tests/snapshot.php seed none
 wp db export /tmp/seed.sql --quiet
 echo "WordPress $(wp core version), WPGraphQL $(wp plugin get wp-graphql --field=version), $(php -r 'echo PHP_VERSION;')"
 
-scenarios=(hook-one-post hook-numeric-slug hook-rename hook-trash hook-bulk hook-term hook-faq hook-draft editor-save editor-save-bad-nonce schema reads)
+scenarios=(hook-one-post hook-numeric-slug hook-rename hook-trash hook-bulk hook-term hook-faq hook-draft editor-save editor-save-bad-nonce schema reads screens)
 
 for entry in "$@"; do
   label=${entry%%:*}
@@ -102,6 +102,15 @@ for entry in "$@"; do
     echo '== colour scheme stylesheet'
     grep -oE "id='colors-css' href='[^']+'|id=\"colors-css\" href=\"[^\"]+\"" /tmp/admin.html | sed -E 's/[?&]ver=[^"'"'"']*//' || true
   } > "$dir/admin.txt"
+  {
+    # "View" as an editor, and the same addresses as a visitor.
+    for path in /alpha/ '/alpha/?preview=true' /alpha/feed/ /hidden-post/ /locked/ /a-page/; do
+      echo "== signed-in $path"
+      curl -s -b "$jar" -o /dev/null -w '%{http_code} %{redirect_url}\n' "$url$path"
+      echo "== visitor $path"
+      curl -s -o /dev/null -w '%{http_code} %{redirect_url}\n' "$url$path"
+    done
+  } > "$dir/view.txt"
   curl -s -b "$jar" "$url/wp-admin/options-discussion.php" -o /dev/null -w '%{http_code} %{redirect_url}\n' >> "$dir/admin.txt"
   curl -s "$url/wp-login.php" | sed -n '/<head>/,/<\/head>/p' > "$dir/login-head.html"
   kill "$server"

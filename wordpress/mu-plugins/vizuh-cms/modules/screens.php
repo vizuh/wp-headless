@@ -130,13 +130,14 @@ function vizuh_cms_dashboard_top_posts(): void {
 		return;
 	}
 
+	arsort( $search['numbers'] );
 	$posts = $search['numbers'] ? get_posts(
 		array(
 			'post__in'    => array_keys( $search['numbers'] ),
-			'numberposts' => -1,
+			'orderby'     => 'post__in',
+			'numberposts' => 5,
 		)
 	) : array();
-	usort( $posts, static fn ( WP_Post $a, WP_Post $b ): int => $search['numbers'][ $b->ID ] <=> $search['numbers'][ $a->ID ] );
 
 	list( $from, $to ) = $search['period'];
 	echo '<p class="description">Clicks from Google Search, ' . esc_html( gmdate( 'j M', $from ) . ' to ' . gmdate( 'j M Y', $to ) ) . '.</p>';
@@ -145,7 +146,7 @@ function vizuh_cms_dashboard_top_posts(): void {
 		return;
 	}
 	echo '<ul>';
-	foreach ( array_slice( $posts, 0, 5 ) as $post ) {
+	foreach ( $posts as $post ) {
 		list( $clicks, $impressions ) = $search['numbers'][ $post->ID ];
 		vizuh_cms_dashboard_row( $post, sprintf( '%s %s, shown %s times', number_format_i18n( $clicks ), 1 === $clicks ? 'click' : 'clicks', number_format_i18n( $impressions ) ) );
 	}
@@ -252,12 +253,12 @@ if ( vizuh_cms( 'allowed_embeds' ) ) {
 		}
 	);
 
-	// The server: the generic Embed block asks this route for any address. Same answer as for an unknown provider, so the
+	// The server: the route is matched as WordPress does it. The generic Embed block asks this route for any address. Same answer as for an unknown provider, so the
 	// editor offers to turn the address into a link.
 	add_filter(
 		'rest_request_before_callbacks',
 		static function ( $response, $handler, $request ) {
-			if ( 0 !== strcasecmp( '/oembed/1.0/proxy', $request->get_route() ) || vizuh_cms_can_embed( (string) $request['url'] ) ) {
+			if ( 1 !== preg_match( '@^/oembed/1.0/proxy$@i', $request->get_route() ) || vizuh_cms_can_embed( (string) $request['url'] ) ) {
 				return $response;
 			}
 			return new WP_Error( 'oembed_invalid_url', get_status_header_desc( 404 ), array( 'status' => 404 ) );
@@ -266,14 +267,11 @@ if ( vizuh_cms( 'allowed_embeds' ) ) {
 		3
 	);
 
-	// The published post: WordPress also embeds an address that is alone in a paragraph. The public site would drop that
-	// embed, so readers get a link instead.
-	add_filter(
-		'embed_oembed_html',
-		static fn ( $html, $url ) => vizuh_cms_can_embed( (string) $url ) ? $html : '<a href="' . esc_url( $url ) . '">' . esc_html( $url ) . '</a>',
-		20,
-		2
-	);
+	// The published post: WordPress also embeds an address that is alone in a paragraph, and plays audio and video files.
+	// The public site would drop those, so readers get a link instead.
+	$vizuh_cms_link = static fn ( $html, $url ) => vizuh_cms_can_embed( (string) $url ) ? $html : '<a href="' . esc_url( $url ) . '">' . esc_html( $url ) . '</a>';
+	add_filter( 'embed_oembed_html', $vizuh_cms_link, 20, 2 );
+	add_filter( 'embed_handler_html', $vizuh_cms_link, 20, 2 );
 }
 
 /** Whether an address belongs to an allowed embed provider. */

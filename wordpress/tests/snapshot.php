@@ -317,6 +317,8 @@ switch ( $scenario ) {
 			static fn ( string $url ) => apply_filters( 'embed_oembed_html', '<iframe></iframe>', $url, array(), 0 ),
 			array( 'https://youtu.be/a', 'https://open.spotify.com/track/1' )
 		);
+		// A video file goes through WordPress's own player, so this one runs the real content filter.
+		$out['video_file'] = trim( apply_filters( 'the_content', "<p>https://example.com/talk.mp4</p>" ) );
 		set_current_screen( 'post' );
 		do_action( 'enqueue_block_editor_assets' );
 		$out['embed_script'] = wp_script_is( 'vizuh-cms-embeds', 'enqueued' );
